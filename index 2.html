@@ -1,0 +1,1990 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Кастомный Дневник</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #000000;
+      --fg: #ffffff;
+      --muted: rgba(255, 255, 255, 0.55);
+      --dim: rgba(255, 255, 255, 0.18);
+      --border: rgba(255, 255, 255, 0.34);
+      --border-strong: rgba(255, 255, 255, 0.72);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Nothing-style corner accent pill */
+    .n-pill {
+      position: relative;
+      border: 1px solid var(--border);
+      background: #000000;
+      transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .n-pill::before,
+    .n-pill::after {
+      content: '';
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      pointer-events: none;
+      border-color: rgba(255, 255, 255, 0.85);
+      border-style: solid;
+    }
+
+    .n-pill::before {
+      top: -1px;
+      left: 24px;
+      border-width: 1.5px 0 0 0;
+      border-radius: 2px 0 0 0;
+    }
+
+    .n-pill::after {
+      bottom: -1px;
+      right: 24px;
+      border-width: 0 0 1.5px 0;
+      border-radius: 0 0 2px 0;
+    }
+
+    .n-card {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      background: #000000;
+      transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .n-card-inverted {
+      position: relative;
+      border: 1px solid #ffffff;
+      border-radius: 24px;
+      background: #ffffff;
+      color: #000000;
+    }
+
+    /* Dot-matrix clock */
+    .dot-clock-grid {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      user-select: none;
+    }
+
+    .dot-digit {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+
+    .dot-colon {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 4px;
+      padding: 0 2px;
+    }
+
+    .dot-cell {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.14);
+      transform: scale(0.45);
+      transition: background-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .dot-cell.on {
+      background: #ffffff;
+      transform: scale(1);
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
+    }
+
+    @media (min-width: 440px) {
+      .dot-cell {
+        width: 8.5px;
+        height: 8.5px;
+      }
+      .dot-digit {
+        gap: 5px;
+      }
+      .dot-clock-grid {
+        gap: 14px;
+      }
+    }
+
+    /* Gooey metaball homework drops */
+    .drops-stage {
+      position: relative;
+      width: 100%;
+      height: 310px;
+    }
+    @media (min-width: 768px) {
+      .drops-stage { height: 390px; }
+      overflow: hidden;
+    }
+
+    .drops-goo-layer {
+      position: absolute;
+      inset: 0;
+      filter: url(#gooey-filter);
+      pointer-events: none;
+    }
+
+    .drop-blob {
+      position: absolute;
+      border-radius: 9999px;
+      background: #ffffff;
+      transform: translate(-50%, -50%);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .drops-interactive-layer {
+      position: absolute;
+      inset: 0;
+    }
+
+    .drop-hit {
+      position: absolute;
+      border-radius: 9999px;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #000000;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .drop-hit:hover {
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+
+    .drop-hit:active {
+      transform: translate(-50%, -50%) scale(0.95);
+    }
+
+    .drop-ring {
+      position: absolute;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    @keyframes floatDrop {
+      0%, 100% { margin-top: 0px; }
+      50% { margin-top: -5px; }
+    }
+
+    .drop-float-a { animation: floatDrop 4.2s ease-in-out infinite; }
+    .drop-float-b { animation: floatDrop 5.1s ease-in-out infinite 0.7s; }
+    .drop-float-c { animation: floatDrop 4.6s ease-in-out infinite 1.4s; }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 9999px;
+    }
+
+    /* 6-dot section icon */
+    .six-dots {
+      display: inline-grid;
+      grid-template-columns: repeat(2, 3px);
+      gap: 2.5px;
+      vertical-align: middle;
+    }
+    .six-dots span {
+      width: 3px;
+      height: 3px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    /* Super-smooth page fly-in / slide transitions */
+    #app-main {
+      position: relative;
+      overflow-x: clip;
+    }
+
+    @keyframes flyInRight {
+      0% { opacity: 0; transform: translate3d(42px, 0, 0) scale(0.96); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes flyInLeft {
+      0% { opacity: 0; transform: translate3d(-42px, 0, 0) scale(0.96); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes flyInUp {
+      0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.97); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+
+    .view-fly-right {
+      animation: flyInRight 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+      will-change: transform, opacity;
+    }
+    .view-fly-left {
+      animation: flyInLeft 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+      will-change: transform, opacity;
+    }
+    .view-fly-up {
+      animation: flyInUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+      will-change: transform, opacity;
+    }
+
+    @keyframes cardPopIn {
+      0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    .stagger-item {
+      animation: cardPopIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Sliding bottom nav indicator */
+    .nav-shell {
+      position: relative;
+    }
+    #nav-pill-indicator {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 6px;
+      border-radius: 9999px;
+      background: #ffffff;
+      transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), width 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: 0;
+      box-shadow: 0 2px 14px rgba(255, 255, 255, 0.18);
+    }
+    .nav-tab {
+      position: relative;
+      z-index: 1;
+      transition: color 0.28s ease, transform 0.15s ease;
+    }
+    .nav-tab:active {
+      transform: scale(0.94);
+    }
+
+    /* Modal spring fly-out */
+    #modal-backdrop {
+      transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      opacity: 0;
+    }
+    #modal-backdrop.is-open {
+      opacity: 1;
+    }
+    #modal-panel {
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+      transform: translate3d(0, 28px, 0) scale(0.93);
+      opacity: 0;
+    }
+    #modal-backdrop.is-open #modal-panel {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
+    }
+
+    /* Draggable drops */
+    .drops-stage {
+      touch-action: none;
+      user-select: none;
+    }
+    .drop-hit {
+      cursor: grab;
+      touch-action: none;
+      will-change: transform, left, top;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .drop-hit.is-dragging {
+      cursor: grabbing;
+      z-index: 20;
+    }
+    .drop-blob {
+      will-change: left, top, transform;
+      transition: none;
+    }
+    .drop-ring {
+      will-change: left, top;
+    }
+  </style>
+</head>
+<body class="bg-black text-white antialiased">
+  <!-- SVG Gooey Filter for Drops -->
+  <svg width="0" height="0" style="position:absolute;">
+    <defs>
+      <filter id="gooey-filter">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="13" result="blur" />
+        <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" result="goo" />
+        <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+      </filter>
+    </defs>
+  </svg>
+
+  <div class="mx-auto max-w-[460px] md:max-w-[960px] lg:max-w-[1120px] min-h-screen flex flex-col relative px-4 md:px-8 pt-3 md:pt-6 pb-28 md:pb-12">
+    <!-- Responsive Website Header -->
+    <header class="flex items-center justify-between gap-4 mb-5 md:mb-8">
+      <div class="hidden md:flex items-center gap-3">
+        <div class="w-9 h-9 rounded-full border border-white/40 flex items-center justify-center">
+          <span class="six-dots"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+        </div>
+        <div>
+          <div class="text-sm font-bold tracking-wider uppercase">Дневник</div>
+          <div class="text-[10px] tracking-[0.14em] text-white/45 uppercase">Nothing Edition</div>
+        </div>
+      </div>
+
+      <!-- Top Live Status Pill -->
+      <div class="flex-1 md:flex-none flex justify-center">
+        <button id="top-status-pill" type="button" class="n-pill rounded-full px-4 py-1.5 flex items-center gap-2 text-xs font-medium tracking-wide hover:border-white/70">
+          <span id="status-dot" class="w-2 h-2 rounded-full bg-white"></span>
+          <span id="status-pill-text">Загрузка...</span>
+        </button>
+      </div>
+
+      <!-- Desktop Top Nav -->
+      <div class="hidden md:flex items-center gap-2.5">
+        <nav class="n-pill rounded-full p-1 flex items-center gap-1 bg-black">
+          <button type="button" data-tab="wall" class="desktop-nav-tab px-4 py-1.5 rounded-full text-xs font-semibold transition-all">Стена</button>
+          <button type="button" data-tab="hw" class="desktop-nav-tab px-4 py-1.5 rounded-full text-xs font-semibold transition-all">ДЗ</button>
+          <button type="button" data-tab="lessons" class="desktop-nav-tab px-4 py-1.5 rounded-full text-xs font-semibold transition-all">Уроки</button>
+          <button type="button" data-tab="grades" class="desktop-nav-tab px-4 py-1.5 rounded-full text-xs font-semibold transition-all">Оценки</button>
+        </nav>
+        <button id="desktop-add-btn" type="button" aria-label="Добавить" class="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-transform">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main View Container -->
+    <main id="app-main" class="flex-1"></main>
+
+    <!-- Bottom Floating Navigation (Mobile) -->
+    <div class="fixed bottom-4 left-0 right-0 z-40 px-4 md:hidden">
+      <div class="mx-auto max-w-[428px] flex items-center gap-2.5">
+        <nav id="bottom-nav" class="n-pill nav-shell rounded-full p-1.5 flex-1 flex items-center justify-between bg-black/95 backdrop-blur-md">
+          <div id="nav-pill-indicator"></div>
+          <button type="button" data-tab="wall" class="nav-tab flex-1 py-2.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all">Стена</button>
+          <button type="button" data-tab="hw" class="nav-tab flex-1 py-2.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all">ДЗ</button>
+          <button type="button" data-tab="lessons" class="nav-tab flex-1 py-2.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all">Уроки</button>
+          <button type="button" data-tab="grades" class="nav-tab flex-1 py-2.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all">Оценки</button>
+        </nav>
+        <button id="fab-add-btn" type="button" aria-label="Добавить" class="w-[50px] h-[50px] rounded-full bg-white text-black flex items-center justify-center shadow-[0_0_20px_rgba(255,255,255,0.22)] hover:scale-105 active:scale-95 transition-transform shrink-0">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Container -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-end sm:items-center justify-center p-3">
+    <div id="modal-panel" class="n-card w-full max-w-[420px] p-5 bg-black border-white/50 shadow-2xl max-h-[88vh] overflow-y-auto"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toast-text" class="px-4 py-2 rounded-full bg-white text-black text-xs font-semibold shadow-lg"></div>
+  </div>
+
+  <script>
+    // ==============================
+    // 1. REAL USER SCHEDULE DATA
+    // ==============================
+    const BELL_SCHEDULE = [
+      { num: 1, start: '8:20', end: '9:00' },
+      { num: 2, start: '9:10', end: '9:50' },
+      { num: 3, start: '10:10', end: '10:50' },
+      { num: 4, start: '11:10', end: '11:50' },
+      { num: 5, start: '12:05', end: '12:45' },
+      { num: 6, start: '12:55', end: '13:35' },
+      { num: 7, start: '13:45', end: '14:25' }
+    ];
+
+    const DAYS = [
+      { key: 'mon', short: 'Пн', full: 'Понедельник', jsDay: 1 },
+      { key: 'tue', short: 'Вт', full: 'Вторник', jsDay: 2 },
+      { key: 'wed', short: 'Ср', full: 'Среда', jsDay: 3 },
+      { key: 'thu', short: 'Чт', full: 'Четверг', jsDay: 4 },
+      { key: 'fri', short: 'Пт', full: 'Пятница', jsDay: 5 },
+      { key: 'sat', short: 'Сб', full: 'Суббота', jsDay: 6 }
+    ];
+
+    const BASE_SCHEDULE = {
+      mon: [
+        { num: 1, subject: 'ВД "Разговоры о важном"', short: 'РоВ', teacher: 'Черепенин Е.М.' },
+        { num: 2, subject: 'Труд (девочки / мальчики)', short: 'Труд', teacher: 'Смирнова Ю.В. / Чичагов А.В.' },
+        { num: 3, subject: 'Труд (девочки / мальчики)', short: 'Труд', teacher: 'Смирнова Ю.В. / Чичагов А.В.' },
+        { num: 4, subject: 'Математика', short: 'Мат', teacher: 'Георгишан Н.В.' },
+        { num: 5, subject: 'Русский язык / Литература', short: 'Рус', teacher: 'Черепенин Е.М.' },
+        { num: 6, subject: 'География', short: 'Гео', teacher: 'Нечаева Т.Е.' },
+        { num: 7, subject: 'История', short: 'Ист', teacher: 'Грехова Д.А.' }
+      ],
+      tue: [
+        { num: 2, subject: 'Английский язык', short: 'Англ', teacher: 'Мифтахов А.Д. / Харламова Е.О.' },
+        { num: 3, subject: 'Русский язык / Литература', short: 'Рус', teacher: 'Черепенин Е.М.' },
+        { num: 4, subject: 'Информатика', short: 'Инф', teacher: 'Седова Е.В. / Гаврилова Л.А.' },
+        { num: 5, subject: 'Физическая культура', short: 'Физ-ра', teacher: 'Шарапина К.Д.' },
+        { num: 6, subject: 'История', short: 'Ист', teacher: 'Грехова Д.А.' },
+        { num: 7, subject: 'Русский язык / Литература', short: 'Рус', teacher: 'Черепенин Е.М.' }
+      ],
+      wed: [
+        { num: 1, subject: 'Русский язык / Литература', short: 'Рус', teacher: 'Черепенин Е.М.' },
+        { num: 2, subject: 'Русский язык / Литература', short: 'Рус', teacher: 'Черепенин Е.М.' },
+        { num: 3, subject: 'Математика', short: 'Мат', teacher: 'Георгишан Н.В.' },
+        { num: 4, subject: 'История', short: 'Ист', teacher: 'Грехова Д.А.' },
+        { num: 5, subject: 'Физическая культура', short: 'Физ-ра', teacher: 'Шарапина К.Д.' },
+        { num: 6, subject: 'Музыка', short: 'Муз', teacher: 'Зиненко Н.В.' },
+        { num: 7, subject: 'Внеурочная деятельность', short: 'Внеур', teacher: 'Мизулина М.В.' }
+      ],
+      thu: [
+        { num: 1, subject: 'Английский язык', short: 'Англ', teacher: 'Мифтахов А.Д. / Харламова Е.О.' },
+        { num: 2, subject: 'Русский язык / Литература', short: 'Рус', teacher: 'Черепенин Е.М.' },
+        { num: 3, subject: 'Русский язык / Литература', short: 'Рус', teacher: 'Черепенин Е.М.' },
+        { num: 4, subject: 'Математика', short: 'Мат', teacher: 'Георгишан Н.В.' },
+        { num: 5, subject: 'Физическая культура', short: 'Физ-ра', teacher: 'Шарапина К.Д.' },
+        { num: 6, subject: 'Математика', short: 'Мат', teacher: 'Георгишан Н.В.' },
+        { num: 7, subject: 'ВД "Россия - мои горизонты"', short: 'РМГ', teacher: 'Черепенин Е.М.' }
+      ],
+      fri: [
+        { num: 1, subject: 'Английский язык', short: 'Англ', teacher: 'Мифтахов А.Д. / Харламова Е.О.' },
+        { num: 2, subject: 'Биология', short: 'Био', teacher: 'Шумилова А.Л.' },
+        { num: 3, subject: 'Математика', short: 'Мат', teacher: 'Георгишан Н.В.' },
+        { num: 4, subject: 'Русский язык / Литература', short: 'Рус', teacher: 'Черепенин Е.М.' },
+        { num: 5, subject: 'Русский язык / Литература', short: 'Рус', teacher: 'Черепенин Е.М.' },
+        { num: 6, subject: 'ИЗО', short: 'ИЗО', teacher: 'Смирнова В.Р.' }
+      ],
+      sat: []
+    };
+
+    const ALL_SUBJECTS = [
+      'Математика',
+      'Русский язык / Литература',
+      'Английский язык',
+      'История',
+      'Информатика',
+      'Биология',
+      'География',
+      'Физическая культура',
+      'Труд',
+      'Музыка',
+      'ИЗО'
+    ];
+
+    const SUBJECT_SHORT = {
+      'Математика': 'Мат',
+      'Русский язык / Литература': 'Рус',
+      'Английский язык': 'Англ',
+      'История': 'Ист',
+      'Информатика': 'Инф',
+      'Биология': 'Био',
+      'География': 'Гео',
+      'Физическая культура': 'Физ-ра',
+      'Труд': 'Труд',
+      'Музыка': 'Муз',
+      'ИЗО': 'ИЗО'
+    };
+
+    function getIsoDateOffset(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().slice(0, 10);
+    }
+
+    const DEFAULT_HOMEWORK = [
+      { id: 'hw1', subject: 'Английский язык', short: 'Англ', text: 'WB p. 42 ex. 1–3, выучить слова из модуля', dueDate: getIsoDateOffset(0), done: false },
+      { id: 'hw2', subject: 'Русский язык / Литература', short: 'Рус', text: 'Упр. 184 письменно, повторить причастный оборот', dueDate: getIsoDateOffset(1), done: false },
+      { id: 'hw3', subject: 'Математика', short: 'Мат', text: '№ 412, 415 (а, б) — решить в тетради', dueDate: getIsoDateOffset(1), done: false },
+      { id: 'hw4', subject: 'Информатика', short: 'Инф', text: 'Подготовить таблицу истинности в тетради', dueDate: getIsoDateOffset(1), done: false },
+      { id: 'hw5', subject: 'История', short: 'Ист', text: '§ 14 пересказ, выписать основные даты', dueDate: getIsoDateOffset(2), done: false },
+      { id: 'hw6', subject: 'Биология', short: 'Био', text: '§ 18 читать, зарисовать схему строения клетки', dueDate: getIsoDateOffset(4), done: false },
+      { id: 'hw7', subject: 'География', short: 'Гео', text: 'Нанести на контурную карту крупные реки', dueDate: getIsoDateOffset(5), done: false }
+    ];
+
+    const DEFAULT_GRADES = [];
+
+    // ==============================
+    // 2. STATE & PERSISTENCE
+    // ==============================
+    const STORAGE_KEY = 'nothing_custom_diary_v2';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            activeTab: parsed.activeTab || 'wall',
+            hwFilter: parsed.hwFilter || 'active',
+            weekParity: parsed.weekParity || getCurrentWeekParity(),
+            selectedDay: parsed.selectedDay || getTodayKey(),
+            gradesView: parsed.gradesView || 'subjects',
+            hideGradesBanner: Boolean(parsed.hideGradesBanner),
+            homework: Array.isArray(parsed.homework) ? parsed.homework : DEFAULT_HOMEWORK,
+            grades: Array.isArray(parsed.grades) ? parsed.grades : DEFAULT_GRADES,
+            completedLessons: parsed.completedLessons && typeof parsed.completedLessons === 'object' ? parsed.completedLessons : {},
+            assistantMessages: Array.isArray(parsed.assistantMessages) ? parsed.assistantMessages : [],
+            dropPositions: parsed.dropPositions && typeof parsed.dropPositions === 'object' ? parsed.dropPositions : {}
+          };
+        }
+      } catch (e) {}
+      return {
+        activeTab: 'wall',
+        hwFilter: 'active',
+        weekParity: getCurrentWeekParity(),
+        selectedDay: getTodayKey(),
+        gradesView: 'subjects',
+        hideGradesBanner: false,
+        homework: DEFAULT_HOMEWORK,
+        grades: DEFAULT_GRADES,
+        completedLessons: {},
+        assistantMessages: [],
+        dropPositions: {}
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function getISOWeek(date) {
+      const tmp = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = tmp.getUTCDay() || 7;
+      tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+      return Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+    }
+
+    function getCurrentWeekParity() {
+      return getISOWeek(new Date()) % 2 === 0 ? 'even' : 'odd';
+    }
+
+    function getTodayKey() {
+      const d = new Date().getDay();
+      const map = { 1: 'mon', 2: 'tue', 3: 'wed', 4: 'thu', 5: 'fri', 6: 'sat', 0: 'mon' };
+      return map[d] || 'mon';
+    }
+
+    let state = loadState();
+
+    // ==============================
+    // 3. TIME & STATUS ENGINE
+    // ==============================
+    function toMinutes(hhmm) {
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function getLiveSchoolStatus() {
+      const now = new Date();
+      const jsDay = now.getDay();
+      const dayObj = DAYS.find(d => d.jsDay === jsDay);
+      if (!dayObj || !BASE_SCHEDULE[dayObj.key] || BASE_SCHEDULE[dayObj.key].length === 0) {
+        return { pill: 'Выходной · уроков нет', detail: 'сегодня уроков нет', currentNum: null };
+      }
+
+      const lessons = BASE_SCHEDULE[dayObj.key];
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+
+      const firstBell = BELL_SCHEDULE.find(b => b.num === lessons[0].num);
+      const lastBell = BELL_SCHEDULE.find(b => b.num === lessons[lessons.length - 1].num);
+
+      if (firstBell && nowMin < toMinutes(firstBell.start)) {
+        const diff = toMinutes(firstBell.start) - nowMin;
+        return {
+          pill: `До 1-го урока ${diff} мин`,
+          detail: `${lessons[0].subject} в ${firstBell.start}`,
+          currentNum: null
+        };
+      }
+
+      for (let i = 0; i < lessons.length; i++) {
+        const l = lessons[i];
+        const b = BELL_SCHEDULE.find(x => x.num === l.num);
+        if (!b) continue;
+        const s = toMinutes(b.start);
+        const e = toMinutes(b.end);
+        if (nowMin >= s && nowMin < e) {
+          const left = e - nowMin;
+          return {
+            pill: `${l.short} · ещё ${left} мин`,
+            detail: `идёт ${l.num}-й урок: ${l.subject} (до ${b.end})`,
+            currentNum: l.num
+          };
+        }
+        if (i < lessons.length - 1) {
+          const nextL = lessons[i + 1];
+          const nextB = BELL_SCHEDULE.find(x => x.num === nextL.num);
+          if (nextB && nowMin >= e && nowMin < toMinutes(nextB.start)) {
+            const left = toMinutes(nextB.start) - nowMin;
+            return {
+              pill: `Перемена · ${left} мин`,
+              detail: `далее: ${nextL.subject} в ${nextB.start}`,
+              currentNum: null
+            };
+          }
+        }
+      }
+
+      if (lastBell && nowMin >= toMinutes(lastBell.end)) {
+        return {
+          pill: 'Уроки окончены',
+          detail: 'уроки окончены',
+          currentNum: null
+        };
+      }
+
+      return { pill: 'Уроки окончены', detail: 'уроки окончены', currentNum: null };
+    }
+
+    // ==============================
+    // 4. DOT MATRIX DIGITS (5x7)
+    // ==============================
+    const DIGIT_MAPS = {
+      '0': [
+        '01110',
+        '10001',
+        '10011',
+        '10101',
+        '11001',
+        '10001',
+        '01110'
+      ],
+      '1': [
+        '00100',
+        '01100',
+        '00100',
+        '00100',
+        '00100',
+        '00100',
+        '01110'
+      ],
+      '2': [
+        '01110',
+        '10001',
+        '00001',
+        '00110',
+        '01000',
+        '10000',
+        '11111'
+      ],
+      '3': [
+        '01110',
+        '10001',
+        '00001',
+        '00110',
+        '00001',
+        '10001',
+        '01110'
+      ],
+      '4': [
+        '00010',
+        '00110',
+        '01010',
+        '10010',
+        '11111',
+        '00010',
+        '00010'
+      ],
+      '5': [
+        '11111',
+        '10000',
+        '11110',
+        '00001',
+        '00001',
+        '10001',
+        '01110'
+      ],
+      '6': [
+        '01110',
+        '10000',
+        '11110',
+        '10001',
+        '10001',
+        '10001',
+        '01110'
+      ],
+      '7': [
+        '11111',
+        '00001',
+        '00010',
+        '00100',
+        '01000',
+        '01000',
+        '01000'
+      ],
+      '8': [
+        '01110',
+        '10001',
+        '10001',
+        '01110',
+        '10001',
+        '10001',
+        '01110'
+      ],
+      '9': [
+        '01110',
+        '10001',
+        '10001',
+        '01111',
+        '00001',
+        '00001',
+        '01110'
+      ]
+    };
+
+    function renderDotDigit(ch) {
+      const rows = DIGIT_MAPS[ch] || DIGIT_MAPS['0'];
+      let html = '<div class="dot-digit">';
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 5; c++) {
+          const on = rows[r][c] === '1';
+          html += `<span class="dot-cell ${on ? 'on' : ''}"></span>`;
+        }
+      }
+      html += '</div>';
+      return html;
+    }
+
+    function renderDotColon() {
+      let html = '<div class="dot-colon">';
+      for (let r = 0; r < 7; r++) {
+        const on = r === 2 || r === 4;
+        html += `<span class="dot-cell ${on ? 'on' : ''}"></span>`;
+      }
+      html += '</div>';
+      return html;
+    }
+
+    function renderClockHtml() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      return `
+        <div class="dot-clock-grid" id="dot-clock">
+          ${renderDotDigit(hh[0])}
+          ${renderDotDigit(hh[1])}
+          ${renderDotColon()}
+          ${renderDotDigit(mm[0])}
+          ${renderDotDigit(mm[1])}
+        </div>
+      `;
+    }
+
+    // ==============================
+    // 5. DATE & DUE HELPERS
+    // ==============================
+    function formatHeaderDate() {
+      const now = new Date();
+      const daysShort = ['ВС', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
+      const months = ['ЯНВАРЯ', 'ФЕВРАЛЯ', 'МАРТА', 'АПРЕЛЯ', 'МАЯ', 'ИЮНЯ', 'ИЮЛЯ', 'АВГУСТА', 'СЕНТЯБРЯ', 'ОКТЯБРЯ', 'НОЯБРЯ', 'ДЕКАБРЯ'];
+      return `${daysShort[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]}`;
+    }
+
+    function formatDueLabel(isoDate) {
+      const today = getIsoDateOffset(0);
+      const tomorrow = getIsoDateOffset(1);
+      if (isoDate === today) return 'сегодня';
+      if (isoDate === tomorrow) return 'завтра';
+      const diff = Math.round((new Date(isoDate + 'T00:00:00') - new Date(today + 'T00:00:00')) / 86400000);
+      if (diff > 1 && diff <= 14) return `${diff} дн`;
+      if (diff < 0) return 'просрочено';
+      const d = new Date(isoDate + 'T00:00:00');
+      const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+      return `${d.getDate()} ${months[d.getMonth()]}`;
+    }
+
+    function formatDueGroupTitle(isoDate) {
+      const today = getIsoDateOffset(0);
+      const tomorrow = getIsoDateOffset(1);
+      const d = new Date(isoDate + 'T00:00:00');
+      const daysShort = ['ВС', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
+      const months = ['ЯНВ', 'ФЕВ', 'МАР', 'АПР', 'МАЯ', 'ИЮН', 'ИЮЛ', 'АВГ', 'СЕН', 'ОКТ', 'НОЯ', 'ДЕК'];
+      const dateStr = `${daysShort[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]}`;
+      if (isoDate === today) return `СЕГОДНЯ · ${dateStr}`;
+      if (isoDate === tomorrow) return `ЗАВТРА · ${dateStr}`;
+      return dateStr;
+    }
+
+    function pluralDrops(n) {
+      const mod10 = n % 10;
+      const mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return `${n} КАПЛЯ`;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} КАПЛИ`;
+      return `${n} КАПЕЛЬ`;
+    }
+
+    function pluralLessons(n) {
+      const mod10 = n % 10;
+      const mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return `${n} УРОК`;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} УРОКА`;
+      return `${n} УРОКОВ`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ==============================
+    // 6. DROPS LAYOUT (METABALLS)
+    // ==============================
+    const DROP_SLOTS = [
+      { x: 50, y: 51, size: 102, ring: false, anim: 'drop-float-a' },
+      { x: 35, y: 26, size: 88, ring: true, anim: 'drop-float-b' },
+      { x: 73, y: 31, size: 84, ring: false, anim: 'drop-float-c' },
+      { x: 34, y: 78, size: 92, ring: true, anim: 'drop-float-b' },
+      { x: 60, y: 75, size: 80, ring: false, anim: 'drop-float-a' },
+      { x: 18, y: 55, size: 70, ring: false, anim: 'drop-float-c' },
+      { x: 78, y: 63, size: 78, ring: true, anim: 'drop-float-b' },
+      { x: 14, y: 27, size: 64, ring: true, anim: 'drop-float-a' },
+      { x: 87, y: 80, size: 62, ring: false, anim: 'drop-float-c' }
+    ];
+
+    // ==============================
+    // 7. RENDER FUNCTIONS
+    // ==============================
+    function renderTopStatus() {
+      const st = getLiveSchoolStatus();
+      const pillText = document.getElementById('status-pill-text');
+      const dot = document.getElementById('status-dot');
+      if (pillText) pillText.textContent = st.pill;
+      if (dot) {
+        dot.className = st.currentNum ? 'w-2 h-2 rounded-full bg-white animate-pulse' : 'w-2 h-2 rounded-full bg-white';
+      }
+    }
+
+    function renderWall() {
+      const activeHw = state.homework.filter(h => !h.done).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+      const weekNum = getISOWeek(new Date());
+      const parityLabel = state.weekParity === 'even' ? 'ЧЁТ' : 'НЕЧЁТ';
+      const st = getLiveSchoolStatus();
+      const todayKey = getTodayKey();
+      const todayLessons = BASE_SCHEDULE[todayKey] || [];
+
+      const avgGrade = state.grades.length
+        ? (state.grades.reduce((s, g) => s + g.value, 0) / state.grades.length).toFixed(2)
+        : '—';
+
+      const visibleDrops = activeHw.slice(0, DROP_SLOTS.length);
+
+      let gooHtml = '';
+      let hitHtml = '';
+      let ringsHtml = '';
+
+      visibleDrops.forEach((hw, idx) => {
+        const slot = DROP_SLOTS[idx];
+        const dueLabel = formatDueLabel(hw.dueDate);
+        const savedPos = state.dropPositions[hw.id];
+        const px = savedPos ? savedPos.x : slot.x;
+        const py = savedPos ? savedPos.y : slot.y;
+        gooHtml += `<div class="drop-blob" data-blob-id="${hw.id}" style="left:${px}%;top:${py}%;width:${slot.size}px;height:${slot.size}px;"></div>`;
+        if (slot.ring) {
+          const ringSize = slot.size + 18;
+          ringsHtml += `<div class="drop-ring" data-ring-id="${hw.id}" style="left:${px}%;top:${py}%;width:${ringSize}px;height:${ringSize}px;"></div>`;
+        }
+        hitHtml += `
+          <button type="button" data-hw-id="${hw.id}" data-drop-idx="${idx}" class="drop-hit" style="left:${px}%;top:${py}%;width:${slot.size}px;height:${slot.size}px;">
+            <span class="font-bold text-[15px] leading-tight pointer-events-none">${escapeHtml(hw.short || hw.subject.slice(0, 4))}</span>
+            <span class="text-[11px] text-black/65 font-medium mt-0.5 pointer-events-none">${escapeHtml(dueLabel)}</span>
+          </button>
+        `;
+      });
+
+      const emptyDropsHtml = visibleDrops.length === 0
+        ? `<div class="h-full flex flex-col items-center justify-center text-center px-6">
+             <div class="w-16 h-16 rounded-full border border-white/30 flex items-center justify-center mb-3 text-xl">✓</div>
+             <p class="text-sm font-semibold">Все капли выполнены</p>
+             <p class="text-xs text-white/50 mt-1">Нажми «+», чтобы добавить новое ДЗ</p>
+           </div>`
+        : '';
+
+      return `
+        <section class="space-y-4 md:space-y-0 md:grid md:grid-cols-12 md:gap-8 md:items-start">
+          <div class="space-y-4 md:col-span-5">
+          <!-- Date & Week -->
+          <div class="flex items-center justify-between text-[11px] tracking-[0.12em] text-white/60 font-medium px-1">
+            <span>${formatHeaderDate()}</span>
+            <span>НЕДЕЛЯ ${weekNum} · ${parityLabel}</span>
+          </div>
+
+          <!-- Dot-matrix Clock -->
+          <div class="py-1" id="clock-wrapper">
+            ${renderClockHtml()}
+          </div>
+
+          <!-- СЕЙЧАС Status -->
+          <div class="flex items-center gap-3 px-1">
+            <span class="px-3 py-1 rounded-full border border-white/35 text-[11px] tracking-widest font-semibold">СЕЙЧАС</span>
+            <span class="text-sm text-white/85 truncate">${escapeHtml(st.detail)}</span>
+          </div>
+
+          <!-- Assistant Pill -->
+          <div class="n-pill rounded-[28px] p-3 flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl border border-white/25 flex items-center justify-center shrink-0">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="white">
+                <circle cx="12" cy="4" r="1.4"/><circle cx="12" cy="8" r="1.4"/><circle cx="12" cy="12" r="1.6"/>
+                <circle cx="12" cy="16" r="1.4"/><circle cx="12" cy="20" r="1.4"/>
+                <circle cx="4" cy="12" r="1.4"/><circle cx="8" cy="12" r="1.4"/>
+                <circle cx="16" cy="12" r="1.4"/><circle cx="20" cy="12" r="1.4"/>
+                <circle cx="7.5" cy="7.5" r="1.1"/><circle cx="16.5" cy="7.5" r="1.1"/>
+                <circle cx="7.5" cy="16.5" r="1.1"/><circle cx="16.5" cy="16.5" r="1.1"/>
+              </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="text-sm font-semibold leading-tight">Ассистент</div>
+              <input id="assistant-input" type="text" placeholder="спроси про уроки или добавь ДЗ..." class="w-full bg-transparent text-xs text-white/75 placeholder:text-white/40 focus:outline-none mt-0.5" />
+            </div>
+            <button id="assistant-send" type="button" aria-label="Отправить ассистенту" class="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center shrink-0 hover:scale-105 active:scale-95 transition-transform">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="19" x2="12" y2="5"></line>
+                <polyline points="5 12 12 5 19 12"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Bottom Quick Cards (Desktop Left Column) -->
+          <div class="hidden md:grid grid-cols-2 gap-3 pt-2">
+            <button type="button" data-jump="lessons" class="n-pill rounded-3xl p-4 text-left hover:border-white/70">
+              <div class="flex items-center justify-between text-[10px] tracking-[0.12em] text-white/55 mb-2">
+                <span>СЕГОДНЯ</span>
+                <span>${todayLessons.length} УР.</span>
+              </div>
+              <div class="text-xl font-bold tracking-tight">${todayLessons.length ? escapeHtml(todayLessons[0].short) : 'Выходной'}</div>
+              <div class="text-xs text-white/55 mt-0.5 truncate">${todayLessons.length ? `1-й урок в ${BELL_SCHEDULE.find(b => b.num === todayLessons[0].num)?.start || '8:20'}` : 'Отдыхай'}</div>
+            </button>
+
+            <button type="button" data-jump="grades" class="n-pill rounded-3xl p-4 text-left hover:border-white/70">
+              <div class="flex items-center justify-between text-[10px] tracking-[0.12em] text-white/55 mb-2">
+                <span>СРЕДНИЙ БАЛЛ</span>
+                <span>${state.grades.length} ОЦ.</span>
+              </div>
+              <div class="text-xl font-bold tracking-tight">${avgGrade}</div>
+              <div class="text-xs text-white/55 mt-0.5">По всем предметам</div>
+            </button>
+          </div>
+          </div>
+
+          <!-- Drops Section -->
+          <div class="pt-1 md:col-span-7 md:border md:border-white/30 md:rounded-[28px] md:p-6">
+            <div class="flex items-center justify-between text-[11px] tracking-[0.12em] text-white/55 font-medium px-1 mb-1">
+              <span class="flex items-center gap-2">
+                <span class="six-dots"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+                КАПЛИ · ТЯНИ ПРЕДМЕТЫ
+              </span>
+              <span>${pluralDrops(activeHw.length)}</span>
+            </div>
+
+            <div class="drops-stage">
+              ${visibleDrops.length ? `
+                <div class="drops-goo-layer">${gooHtml}</div>
+                ${ringsHtml}
+                <div class="drops-interactive-layer">${hitHtml}</div>
+              ` : emptyDropsHtml}
+            </div>
+          </div>
+
+          <!-- Bottom Quick Cards (Mobile) -->
+          <div class="grid grid-cols-2 gap-3 pt-1 md:hidden">
+            <button type="button" data-jump="lessons" class="n-pill rounded-3xl p-4 text-left hover:border-white/70">
+              <div class="flex items-center justify-between text-[10px] tracking-[0.12em] text-white/55 mb-2">
+                <span>СЕГОДНЯ</span>
+                <span>${todayLessons.length} УР.</span>
+              </div>
+              <div class="text-xl font-bold tracking-tight">${todayLessons.length ? escapeHtml(todayLessons[0].short) : 'Выходной'}</div>
+              <div class="text-xs text-white/55 mt-0.5 truncate">${todayLessons.length ? `1-й урок в ${BELL_SCHEDULE.find(b => b.num === todayLessons[0].num)?.start || '8:20'}` : 'Отдыхай'}</div>
+            </button>
+
+            <button type="button" data-jump="grades" class="n-pill rounded-3xl p-4 text-left hover:border-white/70">
+              <div class="flex items-center justify-between text-[10px] tracking-[0.12em] text-white/55 mb-2">
+                <span>СРЕДНИЙ БАЛЛ</span>
+                <span>${state.grades.length} ОЦ.</span>
+              </div>
+              <div class="text-xl font-bold tracking-tight">${avgGrade}</div>
+              <div class="text-xs text-white/55 mt-0.5">По всем предметам</div>
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderHomework() {
+      const filtered = state.homework
+        .filter(h => {
+          if (state.hwFilter === 'active') return !h.done;
+          if (state.hwFilter === 'done') return h.done;
+          return true;
+        })
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+
+      const groups = {};
+      filtered.forEach(item => {
+        if (!groups[item.dueDate]) groups[item.dueDate] = [];
+        groups[item.dueDate].push(item);
+      });
+
+      const groupKeys = Object.keys(groups).sort();
+
+      let listHtml = '';
+      if (groupKeys.length === 0) {
+        listHtml = `
+          <div class="n-card p-8 text-center mt-4">
+            <p class="text-sm font-semibold">Здесь пока пусто</p>
+            <p class="text-xs text-white/55 mt-1">Нажми «+» внизу, чтобы добавить задание</p>
+          </div>
+        `;
+      } else {
+        groupKeys.forEach(dateKey => {
+          const items = groups[dateKey];
+          listHtml += `
+            <div class="mt-5">
+              <div class="flex items-center justify-between text-[11px] tracking-[0.12em] text-white/55 font-medium px-1 mb-2.5">
+                <span class="flex items-center gap-2">
+                  <span class="six-dots"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+                  ${formatDueGroupTitle(dateKey)}
+                </span>
+                <span>${items.length}</span>
+              </div>
+              <div class="space-y-2.5">
+                ${items.map(hw => {
+                  const isToday = hw.dueDate === getIsoDateOffset(0) && !hw.done;
+                  return `
+                    <div class="${isToday ? 'n-card-inverted' : 'n-pill'} rounded-[22px] p-3.5 flex items-start gap-3.5 stagger-item">
+                      <button type="button" data-toggle-hw="${hw.id}" aria-label="Отметить ДЗ" class="w-7 h-7 rounded-full border ${isToday ? 'border-black/40' : 'border-white/50'} flex items-center justify-center shrink-0 mt-0.5 transition-colors ${hw.done ? 'bg-white text-black' : ''}">
+                        ${hw.done ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+                      </button>
+                      <div class="flex-1 min-w-0 cursor-pointer" data-hw-id="${hw.id}">
+                        <div class="text-sm font-bold leading-snug ${hw.done ? 'line-through opacity-55' : ''}">${escapeHtml(hw.subject)}</div>
+                        <div class="text-xs ${isToday ? 'text-black/75' : 'text-white/70'} mt-0.5 leading-relaxed ${hw.done ? 'line-through opacity-55' : ''}">${escapeHtml(hw.text)}</div>
+                        <div class="text-[10px] tracking-[0.1em] uppercase mt-1.5 ${isToday ? 'text-black/60 font-semibold' : 'text-white/45'}">${escapeHtml(formatDueLabel(hw.dueDate))}</div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        });
+      }
+
+      return `
+        <section>
+          <div class="flex items-center justify-between mb-4">
+            <h1 class="text-3xl font-bold tracking-tight">Домашка</h1>
+            <span class="text-xs text-white/55">${state.homework.filter(h => !h.done).length} активных</span>
+          </div>
+
+          <div class="n-pill rounded-full p-1 flex items-center">
+            <button type="button" data-hw-filter="active" class="flex-1 py-2 rounded-full text-xs font-semibold transition-all ${state.hwFilter === 'active' ? 'bg-white text-black' : 'text-white/70'}">Активные</button>
+            <button type="button" data-hw-filter="all" class="flex-1 py-2 rounded-full text-xs font-semibold transition-all ${state.hwFilter === 'all' ? 'bg-white text-black' : 'text-white/70'}">Все</button>
+            <button type="button" data-hw-filter="done" class="flex-1 py-2 rounded-full text-xs font-semibold transition-all ${state.hwFilter === 'done' ? 'bg-white text-black' : 'text-white/70'}">Готово</button>
+          </div>
+
+          ${listHtml}
+        </section>
+      `;
+    }
+
+    function renderLessons() {
+      const dayMeta = DAYS.find(d => d.key === state.selectedDay) || DAYS[0];
+      const lessons = BASE_SCHEDULE[dayMeta.key] || [];
+      const st = getLiveSchoolStatus();
+      const todayKey = getTodayKey();
+
+      let listHtml = '';
+      if (lessons.length === 0) {
+        listHtml = `
+          <div class="n-card p-8 text-center mt-4">
+            <p class="text-base font-bold">Уроков нет</p>
+            <p class="text-xs text-white/55 mt-1">В этот день можно отдохнуть</p>
+          </div>
+        `;
+      } else {
+        listHtml = `
+          <div class="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-3 mt-3">
+            ${lessons.map(l => {
+              const bell = BELL_SCHEDULE.find(b => b.num === l.num) || { start: '', end: '' };
+              const doneKey = `${state.weekParity}_${dayMeta.key}_${l.num}`;
+              const isChecked = Boolean(state.completedLessons[doneKey]);
+              const isCurrent = dayMeta.key === todayKey && st.currentNum === l.num;
+              return `
+                <div class="flex items-center gap-3 stagger-item">
+                  <div class="w-11 text-right mono text-[11px] leading-tight shrink-0 ${isCurrent ? 'text-white font-semibold' : 'text-white/55'}">
+                    <div>${bell.start}</div>
+                    <div class="text-white/40 mt-0.5">${bell.end}</div>
+                  </div>
+                  <div class="${isCurrent ? 'n-card-inverted' : 'n-pill'} rounded-[22px] px-4 py-3 flex-1 flex items-center justify-between gap-3 min-w-0">
+                    <div class="min-w-0">
+                      <div class="flex items-baseline gap-2.5">
+                        <span class="mono text-xs ${isCurrent ? 'text-black/60' : 'text-white/50'}">${l.num}</span>
+                        <span class="text-sm font-bold truncate">${escapeHtml(l.subject)}</span>
+                      </div>
+                      <div class="text-xs ${isCurrent ? 'text-black/70' : 'text-white/55'} mt-0.5 pl-4 truncate">${escapeHtml(l.teacher)}</div>
+                    </div>
+                    <button type="button" data-toggle-lesson="${doneKey}" aria-label="Отметить урок" class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all ${isChecked ? (isCurrent ? 'bg-black text-white' : 'bg-white text-black') : (isCurrent ? 'text-black/60 hover:text-black' : 'text-white/55 hover:text-white')}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      return `
+        <section>
+          <div class="flex items-center justify-between mb-4">
+            <h1 class="text-3xl font-bold tracking-tight">Уроки</h1>
+            <button id="bells-info-btn" type="button" aria-label="Расписание звонков" class="w-10 h-10 rounded-full n-pill flex items-center justify-center hover:border-white/70">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Odd/Even Week Toggle -->
+          <div class="n-pill rounded-full p-1 flex items-center mb-3">
+            <button type="button" data-parity="odd" class="flex-1 py-2.5 rounded-full text-xs font-semibold transition-all ${state.weekParity === 'odd' ? 'bg-white text-black' : 'text-white/75'}">Нечётная</button>
+            <button type="button" data-parity="even" class="flex-1 py-2.5 rounded-full text-xs font-semibold transition-all ${state.weekParity === 'even' ? 'bg-white text-black' : 'text-white/75'}">Чётная</button>
+          </div>
+
+          <!-- Day Pills -->
+          <div class="n-pill rounded-full p-1 flex items-center justify-between mb-5">
+            ${DAYS.map(d => `
+              <button type="button" data-day="${d.key}" class="flex-1 py-2 rounded-full text-xs font-semibold transition-all ${state.selectedDay === d.key ? 'bg-white text-black' : 'text-white/75'}">${d.short}</button>
+            `).join('')}
+          </div>
+
+          <!-- Day Title & Count -->
+          <div class="flex items-center justify-between text-[11px] tracking-[0.12em] text-white/55 font-medium px-1">
+            <span class="flex items-center gap-2 uppercase">
+              <span class="six-dots"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+              ${dayMeta.full}
+            </span>
+            <span>${pluralLessons(lessons.length)}</span>
+          </div>
+
+          ${listHtml}
+        </section>
+      `;
+    }
+
+    function renderGrades() {
+      const bannerHtml = !state.hideGradesBanner ? `
+        <div class="n-card-inverted p-4 mb-4 relative">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] tracking-[0.14em] uppercase font-bold text-black/60">ТВОИ ОЦЕНКИ</span>
+            <button id="dismiss-grades-banner" type="button" class="text-xs font-semibold text-black/55 hover:text-black">Скрыть</button>
+          </div>
+          <p class="text-xs leading-relaxed font-medium text-black/85">
+            Нажми «+» внизу, чтобы добавить новую оценку, или нажми на предмет, чтобы посмотреть историю и средний балл.
+          </p>
+        </div>
+      ` : '';
+
+      let contentHtml = '';
+      if (state.gradesView === 'subjects') {
+        const bySubj = {};
+        ALL_SUBJECTS.forEach(s => { bySubj[s] = []; });
+        state.grades.forEach(g => {
+          if (!bySubj[g.subject]) bySubj[g.subject] = [];
+          bySubj[g.subject].push(g);
+        });
+
+        const activeSubjs = Object.keys(bySubj).filter(s => bySubj[s].length > 0);
+        const emptySubjs = Object.keys(bySubj).filter(s => bySubj[s].length === 0);
+
+        contentHtml = `
+          <div class="space-y-2.5 md:space-y-0 md:grid md:grid-cols-2 md:gap-3">
+            ${activeSubjs.map(subj => {
+              const list = bySubj[subj];
+              const avg = (list.reduce((s, g) => s + g.value, 0) / list.length).toFixed(2);
+              return `
+                <div class="n-pill rounded-[22px] p-4 stagger-item">
+                  <div class="flex items-center justify-between gap-2 mb-2.5">
+                    <span class="text-sm font-bold truncate">${escapeHtml(subj)}</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-white text-black text-xs font-bold mono shrink-0">${avg}</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${list.map(g => `
+                      <button type="button" data-grade-id="${g.id}" title="${escapeHtml(g.note || '')}" class="w-8 h-8 rounded-full border border-white/40 flex items-center justify-center text-xs font-bold hover:bg-white hover:text-black transition-colors">${g.value}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+            ${activeSubjs.length === 0 ? `
+              <div class="n-card p-7 text-center mb-3">
+                <p class="text-sm font-semibold">Оценок пока нет</p>
+                <p class="text-xs text-white/55 mt-1">Нажми «+», чтобы добавить первую оценку</p>
+              </div>
+            ` : ''}
+            ${emptySubjs.length ? `
+              <div class="pt-2">
+                <div class="text-[11px] tracking-[0.12em] text-white/45 uppercase px-1 mb-2">Пока без оценок</div>
+                <div class="flex flex-wrap gap-2">
+                  ${emptySubjs.map(s => `<span class="px-3 py-1.5 rounded-full border border-white/20 text-xs text-white/55">${escapeHtml(SUBJECT_SHORT[s] || s)}</span>`).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      } else {
+        const sorted = [...state.grades].sort((a, b) => b.date.localeCompare(a.date));
+        contentHtml = sorted.length === 0 ? `
+          <div class="n-card p-8 text-center">
+            <p class="text-sm font-semibold">Оценок пока нет</p>
+          </div>
+        ` : `
+          <div class="space-y-2.5">
+            ${sorted.map(g => `
+              <div class="n-pill rounded-[22px] p-3.5 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="text-sm font-bold truncate">${escapeHtml(g.subject)}</div>
+                  <div class="text-xs text-white/55 mt-0.5">${escapeHtml(g.date)} ${g.note ? '· ' + escapeHtml(g.note) : ''}</div>
+                </div>
+                <button type="button" data-grade-id="${g.id}" class="w-9 h-9 rounded-full bg-white text-black font-bold text-sm flex items-center justify-center shrink-0">${g.value}</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      return `
+        <section>
+          <div class="flex items-center justify-between mb-4">
+            <h1 class="text-3xl font-bold tracking-tight">Оценки</h1>
+            <span class="text-xs text-white/55">Всего: ${state.grades.length}</span>
+          </div>
+
+          <div class="n-pill rounded-full p-1 flex items-center mb-4">
+            <button type="button" data-grades-view="subjects" class="flex-1 py-2.5 rounded-full text-xs font-semibold transition-all ${state.gradesView === 'subjects' ? 'bg-white text-black' : 'text-white/75'}">По предметам</button>
+            <button type="button" data-grades-view="dates" class="flex-1 py-2.5 rounded-full text-xs font-semibold transition-all ${state.gradesView === 'dates' ? 'bg-white text-black' : 'text-white/75'}">По датам</button>
+          </div>
+
+          ${bannerHtml}
+          ${contentHtml}
+        </section>
+      `;
+    }
+
+    // ==============================
+    // 8. MODALS & ASSISTANT LOGIC
+    // ==============================
+    const modalBackdrop = document.getElementById('modal-backdrop');
+    const modalPanel = document.getElementById('modal-panel');
+
+    function openModal(html) {
+      clearTimeout(window.__modalCloseTimer);
+      modalPanel.innerHTML = html;
+      modalBackdrop.classList.remove('hidden');
+      modalBackdrop.classList.add('flex');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          modalBackdrop.classList.add('is-open');
+        });
+      });
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove('is-open');
+      clearTimeout(window.__modalCloseTimer);
+      window.__modalCloseTimer = setTimeout(() => {
+        modalBackdrop.classList.add('hidden');
+        modalBackdrop.classList.remove('flex');
+        modalPanel.innerHTML = '';
+      }, 280);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      const txt = document.getElementById('toast-text');
+      txt.textContent = msg;
+      t.classList.remove('opacity-0');
+      t.classList.add('opacity-100');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        t.classList.remove('opacity-100');
+        t.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function openHwDetailModal(id) {
+      const hw = state.homework.find(h => h.id === id);
+      if (!hw) return;
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <span class="text-[11px] tracking-[0.14em] uppercase text-white/55">Домашнее задание</span>
+          <button type="button" id="close-modal-btn" class="w-8 h-8 rounded-full border border-white/30 flex items-center justify-center text-sm">✕</button>
+        </div>
+        <h2 class="text-xl font-bold mb-1">${escapeHtml(hw.subject)}</h2>
+        <p class="text-xs text-white/55 mb-4">Срок: ${escapeHtml(formatDueLabel(hw.dueDate))} (${escapeHtml(hw.dueDate)})</p>
+        <div class="n-pill rounded-2xl p-4 text-sm leading-relaxed mb-5">${escapeHtml(hw.text)}</div>
+        <div class="flex gap-2.5">
+          <button type="button" id="modal-toggle-hw" class="flex-1 py-3 rounded-full bg-white text-black text-xs font-bold">
+            ${hw.done ? 'Вернуть в активные' : 'Отметить выполненным'}
+          </button>
+          <button type="button" id="modal-delete-hw" class="px-4 py-3 rounded-full border border-white/35 text-xs font-semibold text-white/80 hover:border-white">
+            Удалить
+          </button>
+        </div>
+      `);
+      document.getElementById('close-modal-btn').onclick = closeModal;
+      document.getElementById('modal-toggle-hw').onclick = () => {
+        hw.done = !hw.done;
+        saveState();
+        closeModal();
+        render();
+        showToast(hw.done ? 'Задание выполнено' : 'Возвращено в активные');
+      };
+      document.getElementById('modal-delete-hw').onclick = () => {
+        state.homework = state.homework.filter(x => x.id !== id);
+        saveState();
+        closeModal();
+        render();
+        showToast('Удалено');
+      };
+    }
+
+    function openGradeDetailModal(id) {
+      const g = state.grades.find(x => x.id === id);
+      if (!g) return;
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <span class="text-[11px] tracking-[0.14em] uppercase text-white/55">Оценка</span>
+          <button type="button" id="close-modal-btn" class="w-8 h-8 rounded-full border border-white/30 flex items-center justify-center text-sm">✕</button>
+        </div>
+        <div class="flex items-center gap-4 mb-5">
+          <div class="w-14 h-14 rounded-full bg-white text-black text-2xl font-bold flex items-center justify-center shrink-0">${g.value}</div>
+          <div>
+            <div class="text-lg font-bold">${escapeHtml(g.subject)}</div>
+            <div class="text-xs text-white/55 mt-0.5">${escapeHtml(g.date)} ${g.note ? '· ' + escapeHtml(g.note) : ''}</div>
+          </div>
+        </div>
+        <button type="button" id="modal-delete-grade" class="w-full py-3 rounded-full border border-white/35 text-xs font-semibold hover:border-white">Удалить оценку</button>
+      `);
+      document.getElementById('close-modal-btn').onclick = closeModal;
+      document.getElementById('modal-delete-grade').onclick = () => {
+        state.grades = state.grades.filter(x => x.id !== id);
+        saveState();
+        closeModal();
+        render();
+        showToast('Оценка удалена');
+      };
+    }
+
+    function openAddModal() {
+      let mode = state.activeTab === 'grades' ? 'grade' : 'hw';
+      function renderAddForm() {
+        const subjectOptions = ALL_SUBJECTS.map(s => `<option value="${escapeHtml(s)}" class="bg-black text-white">${escapeHtml(s)}</option>`).join('');
+        openModal(`
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-[11px] tracking-[0.14em] uppercase text-white/55">Добавить</span>
+            <button type="button" id="close-modal-btn" class="w-8 h-8 rounded-full border border-white/30 flex items-center justify-center text-sm">✕</button>
+          </div>
+          <div class="n-pill rounded-full p-1 flex items-center mb-4">
+            <button type="button" id="add-mode-hw" class="flex-1 py-2 rounded-full text-xs font-semibold ${mode === 'hw' ? 'bg-white text-black' : 'text-white/70'}">Домашка</button>
+            <button type="button" id="add-mode-grade" class="flex-1 py-2 rounded-full text-xs font-semibold ${mode === 'grade' ? 'bg-white text-black' : 'text-white/70'}">Оценка</button>
+          </div>
+          ${mode === 'hw' ? `
+            <form id="add-hw-form" class="space-y-3">
+              <div>
+                <label class="block text-[11px] text-white/55 mb-1">Предмет</label>
+                <select id="hw-subj" class="w-full bg-black border border-white/35 rounded-2xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-white">${subjectOptions}</select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-white/55 mb-1">Задание</label>
+                <textarea id="hw-text" rows="3" required placeholder="Например: № 145–148, § 12" class="w-full bg-black border border-white/35 rounded-2xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-white"></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] text-white/55 mb-1">Дата сдачи</label>
+                <input id="hw-date" type="date" value="${getIsoDateOffset(1)}" required class="w-full bg-black border border-white/35 rounded-2xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-white" />
+              </div>
+              <button type="submit" class="w-full py-3 rounded-full bg-white text-black text-xs font-bold mt-2">Сохранить ДЗ</button>
+            </form>
+          ` : `
+            <form id="add-grade-form" class="space-y-3">
+              <div>
+                <label class="block text-[11px] text-white/55 mb-1">Предмет</label>
+                <select id="gr-subj" class="w-full bg-black border border-white/35 rounded-2xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-white">${subjectOptions}</select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-white/55 mb-1">Оценка</label>
+                <div class="grid grid-cols-4 gap-2" id="grade-val-picker">
+                  ${[5, 4, 3, 2].map((v, i) => `
+                    <button type="button" data-gval="${v}" class="py-2.5 rounded-2xl border ${i === 0 ? 'bg-white text-black border-white' : 'border-white/35 text-white'} text-sm font-bold">${v}</button>
+                  `).join('')}
+                </div>
+                <input type="hidden" id="gr-val" value="5" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-white/55 mb-1">Комментарий (необязательно)</label>
+                <input id="gr-note" type="text" placeholder="Ответ на уроке, контрольная..." class="w-full bg-black border border-white/35 rounded-2xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-white" />
+              </div>
+              <button type="submit" class="w-full py-3 rounded-full bg-white text-black text-xs font-bold mt-2">Добавить оценку</button>
+            </form>
+          `}
+        `);
+
+        document.getElementById('close-modal-btn').onclick = closeModal;
+        document.getElementById('add-mode-hw').onclick = () => { mode = 'hw'; renderAddForm(); };
+        document.getElementById('add-mode-grade').onclick = () => { mode = 'grade'; renderAddForm(); };
+
+        if (mode === 'hw') {
+          document.getElementById('add-hw-form').onsubmit = (e) => {
+            e.preventDefault();
+            const subject = document.getElementById('hw-subj').value;
+            const text = document.getElementById('hw-text').value.trim();
+            const dueDate = document.getElementById('hw-date').value;
+            if (!text) return;
+            state.homework.push({
+              id: 'hw_' + Date.now(),
+              subject,
+              short: SUBJECT_SHORT[subject] || subject.slice(0, 4),
+              text,
+              dueDate,
+              done: false
+            });
+            saveState();
+            closeModal();
+            render();
+            showToast('Домашка добавлена');
+          };
+        } else {
+          document.querySelectorAll('[data-gval]').forEach(btn => {
+            btn.onclick = () => {
+              document.getElementById('gr-val').value = btn.dataset.gval;
+              document.querySelectorAll('[data-gval]').forEach(b => {
+                b.className = 'py-2.5 rounded-2xl border border-white/35 text-white text-sm font-bold';
+              });
+              btn.className = 'py-2.5 rounded-2xl border bg-white text-black border-white text-sm font-bold';
+            };
+          });
+          document.getElementById('add-grade-form').onsubmit = (e) => {
+            e.preventDefault();
+            const subject = document.getElementById('gr-subj').value;
+            const value = Number(document.getElementById('gr-val').value);
+            const note = document.getElementById('gr-note').value.trim();
+            state.grades.push({
+              id: 'g_' + Date.now(),
+              subject,
+              value,
+              date: getIsoDateOffset(0),
+              note
+            });
+            saveState();
+            closeModal();
+            render();
+            showToast(`Оценка ${value} добавлена`);
+          };
+        }
+      }
+      renderAddForm();
+    }
+
+    function openBellsModal() {
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <span class="text-[11px] tracking-[0.14em] uppercase text-white/55">Звонки</span>
+          <button type="button" id="close-modal-btn" class="w-8 h-8 rounded-full border border-white/30 flex items-center justify-center text-sm">✕</button>
+        </div>
+        <div class="space-y-2 mb-4">
+          ${BELL_SCHEDULE.map(b => `
+            <div class="n-pill rounded-2xl px-4 py-2.5 flex items-center justify-between text-sm">
+              <span class="font-semibold">${b.num}-й урок</span>
+              <span class="mono text-white/75">${b.start} – ${b.end}</span>
+            </div>
+          `).join('')}
+        </div>
+        <button type="button" id="reset-demo-btn" class="w-full py-2.5 rounded-full border border-white/30 text-xs text-white/70 hover:text-white">Сбросить ДЗ и оценки к начальным</button>
+      `);
+      document.getElementById('close-modal-btn').onclick = closeModal;
+      document.getElementById('reset-demo-btn').onclick = () => {
+        state.homework = DEFAULT_HOMEWORK;
+        state.grades = DEFAULT_GRADES;
+        state.completedLessons = {};
+        saveState();
+        closeModal();
+        render();
+        showToast('Данные сброшены');
+      };
+    }
+
+    function handleAssistantQuery(raw) {
+      const q = raw.trim().toLowerCase();
+      if (!q) {
+        openModal(`
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[11px] tracking-[0.14em] uppercase text-white/55">Ассистент</span>
+            <button type="button" id="close-modal-btn" class="w-8 h-8 rounded-full border border-white/30 flex items-center justify-center text-sm">✕</button>
+          </div>
+          <p class="text-sm leading-relaxed mb-3">Можешь спросить про уроки или быстро добавить запись:</p>
+          <div class="space-y-2 text-xs text-white/75">
+            <div class="n-pill rounded-2xl p-3">«Какие уроки завтра?»</div>
+            <div class="n-pill rounded-2xl p-3">«Какие уроки в среду?»</div>
+            <div class="n-pill rounded-2xl p-3">«Сколько домашки?»</div>
+            <div class="n-pill rounded-2xl p-3">«Средний балл»</div>
+          </div>
+        `);
+        document.getElementById('close-modal-btn').onclick = closeModal;
+        return;
+      }
+
+      let reply = '';
+      const dayMatch = DAYS.find(d => q.includes(d.full.toLowerCase().slice(0, 4)) || (q.includes('сегодня') && d.key === getTodayKey()));
+      if (q.includes('завтра')) {
+        const d = new Date();
+        d.setDate(d.getDate() + 1);
+        const map = { 1: 'mon', 2: 'tue', 3: 'wed', 4: 'thu', 5: 'fri', 6: 'sat', 0: 'sat' };
+        const key = map[d.getDay()];
+        const list = BASE_SCHEDULE[key] || [];
+        reply = list.length
+          ? `Завтра ${list.length} ур.: ` + list.map(l => `${l.num}. ${l.subject}`).join(', ')
+          : 'Завтра выходной — уроков нет.';
+      } else if (dayMatch) {
+        const list = BASE_SCHEDULE[dayMatch.key] || [];
+        reply = list.length
+          ? `${dayMatch.full} (${list.length} ур.): ` + list.map(l => `${l.num}. ${l.subject}`).join(', ')
+          : `${dayMatch.full}: уроков нет.`;
+      } else if (q.includes('дз') || q.includes('домаш')) {
+        const active = state.homework.filter(h => !h.done);
+        reply = active.length
+          ? `Активных заданий: ${active.length}. Ближайшие: ` + active.slice(0, 3).map(h => `${h.short} (${formatDueLabel(h.dueDate)})`).join(', ')
+          : 'Все домашние задания выполнены!';
+      } else if (q.includes('балл') || q.includes('оценк')) {
+        const avg = state.grades.length
+          ? (state.grades.reduce((s, g) => s + g.value, 0) / state.grades.length).toFixed(2)
+          : 'нет оценок';
+        reply = `Твой текущий средний балл: ${avg} (всего оценок: ${state.grades.length}).`;
+      } else {
+        reply = 'Понял! Нажми «+», чтобы добавить ДЗ или оценку, либо спроси: «Какие уроки завтра?», «Сколько домашки?», «Средний балл».';
+      }
+
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-[11px] tracking-[0.14em] uppercase text-white/55">Ответ ассистента</span>
+          <button type="button" id="close-modal-btn" class="w-8 h-8 rounded-full border border-white/30 flex items-center justify-center text-sm">✕</button>
+        </div>
+        <p class="text-xs text-white/50 mb-2">Запрос: «${escapeHtml(raw.trim())}»</p>
+        <div class="n-pill rounded-2xl p-4 text-sm leading-relaxed">${escapeHtml(reply)}</div>
+      `);
+      document.getElementById('close-modal-btn').onclick = closeModal;
+    }
+
+    // ==============================
+    // 9. MAIN RENDER, PHYSICS & EVENT BINDING
+    // ==============================
+    const TAB_ORDER = ['wall', 'hw', 'lessons', 'grades'];
+    let lastRenderedTab = null;
+    let dropsAnimFrame = null;
+
+    function updateNavIndicator() {
+      const indicator = document.getElementById('nav-pill-indicator');
+      const activeBtn = document.querySelector(`.nav-tab[data-tab="${state.activeTab}"]`);
+      if (!indicator || !activeBtn) return;
+      indicator.style.width = `${activeBtn.offsetWidth}px`;
+      indicator.style.transform = `translate3d(${activeBtn.offsetLeft - 6}px, 0, 0)`;
+    }
+
+    function initDropsPhysics() {
+      if (dropsAnimFrame) {
+        cancelAnimationFrame(dropsAnimFrame);
+        dropsAnimFrame = null;
+      }
+      const stage = document.querySelector('.drops-stage');
+      const hits = Array.from(document.querySelectorAll('.drop-hit'));
+      if (!stage || hits.length === 0) return;
+
+      const stageRect = () => stage.getBoundingClientRect();
+      const rect0 = stageRect();
+      const W = rect0.width || 380;
+      const H = rect0.height || 310;
+
+      const nodes = hits.map((hit, i) => {
+        const id = hit.dataset.hwId;
+        const size = parseFloat(hit.style.width) || 80;
+        const pctX = parseFloat(hit.style.left) || 50;
+        const pctY = parseFloat(hit.style.top) || 50;
+        return {
+          id,
+          hit,
+          blob: document.querySelector(`[data-blob-id="${id}"]`),
+          ring: document.querySelector(`[data-ring-id="${id}"]`),
+          x: (pctX / 100) * W,
+          y: (pctY / 100) * H,
+          vx: 0,
+          vy: 0,
+          size,
+          radius: size / 2,
+          phase: i * 1.15,
+          dragging: false
+        };
+      });
+
+      let activeNode = null;
+      let dragOffsetX = 0;
+      let dragOffsetY = 0;
+      let startClientX = 0;
+      let startClientY = 0;
+      let lastClientX = 0;
+      let lastClientY = 0;
+      let movedDist = 0;
+
+      nodes.forEach(node => {
+        node.hit.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        };
+
+        node.hit.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          const r = stageRect();
+          activeNode = node;
+          node.dragging = true;
+          node.hit.classList.add('is-dragging');
+          node.hit.setPointerCapture(e.pointerId);
+          startClientX = e.clientX;
+          startClientY = e.clientY;
+          lastClientX = e.clientX;
+          lastClientY = e.clientY;
+          movedDist = 0;
+          dragOffsetX = (e.clientX - r.left) - node.x;
+          dragOffsetY = (e.clientY - r.top) - node.y;
+        });
+
+        node.hit.addEventListener('pointermove', (e) => {
+          if (activeNode !== node) return;
+          const r = stageRect();
+          const dx = e.clientX - lastClientX;
+          const dy = e.clientY - lastClientY;
+          movedDist += Math.hypot(dx, dy);
+          node.vx = dx * 0.65;
+          node.vy = dy * 0.65;
+          lastClientX = e.clientX;
+          lastClientY = e.clientY;
+
+          const pad = node.radius * 0.65;
+          node.x = Math.max(pad, Math.min(r.width - pad, (e.clientX - r.left) - dragOffsetX));
+          node.y = Math.max(pad, Math.min(r.height - pad, (e.clientY - r.top) - dragOffsetY));
+        });
+
+        const release = () => {
+          if (activeNode !== node) return;
+          node.dragging = false;
+          node.hit.classList.remove('is-dragging');
+          const r = stageRect();
+          state.dropPositions[node.id] = {
+            x: (node.x / (r.width || 1)) * 100,
+            y: (node.y / (r.height || 1)) * 100
+          };
+          saveState();
+          if (movedDist < 7) {
+            openHwDetailModal(node.id);
+          }
+          activeNode = null;
+        };
+
+        node.hit.addEventListener('pointerup', release);
+        node.hit.addEventListener('pointercancel', release);
+      });
+
+      let t = 0;
+      function tick() {
+        t += 0.025;
+        const r = stageRect();
+        const curW = r.width || W;
+        const curH = r.height || H;
+
+        // Soft core separation only (visual liquid merging is handled by SVG metaball filter)
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const a = nodes[i];
+            const b = nodes[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy) || 0.001;
+            const minCore = (a.radius + b.radius) * 0.72;
+
+            if (dist < minCore) {
+              const push = (minCore - dist) * 0.04;
+              const nx = dx / dist;
+              const ny = dy / dist;
+              if (!a.dragging) { a.vx -= nx * push; a.vy -= ny * push; }
+              if (!b.dragging) { b.vx += nx * push; b.vy += ny * push; }
+            }
+          }
+        }
+
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          if (!n.dragging) {
+            n.x += n.vx;
+            n.y += n.vy;
+            n.vx *= 0.88;
+            n.vy *= 0.88;
+
+            // Subtle bounds bounce
+            const pad = n.radius * 0.65;
+            if (n.x < pad) { n.x = pad; n.vx = Math.abs(n.vx) * 0.5; }
+            if (n.x > curW - pad) { n.x = curW - pad; n.vx = -Math.abs(n.vx) * 0.5; }
+            if (n.y < pad) { n.y = pad; n.vy = Math.abs(n.vy) * 0.5; }
+            if (n.y > curH - pad) { n.y = curH - pad; n.vy = -Math.abs(n.vy) * 0.5; }
+          }
+
+          const floatY = n.dragging ? 0 : Math.sin(t + n.phase) * 3.5;
+          const floatX = n.dragging ? 0 : Math.cos(t * 0.7 + n.phase) * 2.0;
+          const px = n.x + floatX;
+          const py = n.y + floatY;
+          const scale = n.dragging ? 'scale(1.09)' : 'scale(1)';
+
+          n.hit.style.left = `${px}px`;
+          n.hit.style.top = `${py}px`;
+          n.hit.style.transform = `translate(-50%, -50%) ${scale}`;
+          if (n.blob) {
+            n.blob.style.left = `${px}px`;
+            n.blob.style.top = `${py}px`;
+            n.blob.style.transform = `translate(-50%, -50%) ${scale}`;
+          }
+          if (n.ring) {
+            n.ring.style.left = `${px}px`;
+            n.ring.style.top = `${py}px`;
+          }
+        }
+
+        if (state.activeTab === 'wall') {
+          dropsAnimFrame = requestAnimationFrame(tick);
+        }
+      }
+
+      dropsAnimFrame = requestAnimationFrame(tick);
+    }
+
+    function render(animateDirection) {
+      if (dropsAnimFrame) {
+        cancelAnimationFrame(dropsAnimFrame);
+        dropsAnimFrame = null;
+      }
+      renderTopStatus();
+      const main = document.getElementById('app-main');
+
+      if (animateDirection === 'right') {
+        main.className = 'flex-1 view-fly-right';
+      } else if (animateDirection === 'left') {
+        main.className = 'flex-1 view-fly-left';
+      } else {
+        main.className = 'flex-1 view-fly-up';
+      }
+
+      if (state.activeTab === 'wall') main.innerHTML = renderWall();
+      else if (state.activeTab === 'hw') main.innerHTML = renderHomework();
+      else if (state.activeTab === 'lessons') main.innerHTML = renderLessons();
+      else if (state.activeTab === 'grades') main.innerHTML = renderGrades();
+
+      // Re-trigger animation cleanly when switching tabs
+      if (lastRenderedTab !== state.activeTab) {
+        void main.offsetWidth;
+        lastRenderedTab = state.activeTab;
+      }
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        btn.className = `nav-tab flex-1 py-2.5 rounded-full text-xs sm:text-[13px] font-semibold ${
+          isActive ? 'text-black' : 'text-white/75 hover:text-white'
+        }`;
+      });
+      document.querySelectorAll('.desktop-nav-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        btn.className = `desktop-nav-tab px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+          isActive ? 'bg-white text-black' : 'text-white/75 hover:text-white'
+        }`;
+      });
+      requestAnimationFrame(updateNavIndicator);
+
+      bindDynamicEvents();
+      if (state.activeTab === 'wall') {
+        initDropsPhysics();
+      }
+    }
+
+    function bindDynamicEvents() {
+      document.querySelectorAll('[data-hw-id]:not(.drop-hit)').forEach(el => {
+        el.onclick = () => openHwDetailModal(el.dataset.hwId);
+      });
+
+      document.querySelectorAll('[data-toggle-hw]').forEach(el => {
+        el.onclick = (e) => {
+          e.stopPropagation();
+          const hw = state.homework.find(h => h.id === el.dataset.toggleHw);
+          if (hw) {
+            hw.done = !hw.done;
+            saveState();
+            render();
+          }
+        };
+      });
+
+      document.querySelectorAll('[data-hw-filter]').forEach(el => {
+        el.onclick = () => {
+          state.hwFilter = el.dataset.hwFilter;
+          saveState();
+          render();
+        };
+      });
+
+      document.querySelectorAll('[data-parity]').forEach(el => {
+        el.onclick = () => {
+          state.weekParity = el.dataset.parity;
+          saveState();
+          render();
+        };
+      });
+
+      document.querySelectorAll('[data-day]').forEach(el => {
+        el.onclick = () => {
+          state.selectedDay = el.dataset.day;
+          saveState();
+          render();
+        };
+      });
+
+      document.querySelectorAll('[data-toggle-lesson]').forEach(el => {
+        el.onclick = () => {
+          const k = el.dataset.toggleLesson;
+          state.completedLessons[k] = !state.completedLessons[k];
+          saveState();
+          render();
+        };
+      });
+
+      document.querySelectorAll('[data-grades-view]').forEach(el => {
+        el.onclick = () => {
+          state.gradesView = el.dataset.gradesView;
+          saveState();
+          render();
+        };
+      });
+
+      document.querySelectorAll('[data-grade-id]').forEach(el => {
+        el.onclick = () => openGradeDetailModal(el.dataset.gradeId);
+      });
+
+      document.querySelectorAll('[data-jump]').forEach(el => {
+        el.onclick = () => switchTab(el.dataset.jump);
+      });
+
+      const dismissBanner = document.getElementById('dismiss-grades-banner');
+      if (dismissBanner) {
+        dismissBanner.onclick = () => {
+          state.hideGradesBanner = true;
+          saveState();
+          render();
+        };
+      }
+
+      const bellsBtn = document.getElementById('bells-info-btn');
+      if (bellsBtn) bellsBtn.onclick = openBellsModal;
+
+      document.querySelectorAll('.stagger-item').forEach((el, idx) => {
+        el.style.animationDelay = `${Math.min(idx * 38, 280)}ms`;
+      });
+
+      const assistantSend = document.getElementById('assistant-send');
+      const assistantInput = document.getElementById('assistant-input');
+      if (assistantSend && assistantInput) {
+        assistantSend.onclick = () => handleAssistantQuery(assistantInput.value);
+        assistantInput.onkeydown = (e) => {
+          if (e.key === 'Enter') handleAssistantQuery(assistantInput.value);
+        };
+      }
+    }
+
+    // Global static bindings
+    function switchTab(nextTab) {
+      if (nextTab === state.activeTab) return;
+      const oldIdx = TAB_ORDER.indexOf(state.activeTab);
+      const newIdx = TAB_ORDER.indexOf(nextTab);
+      const dir = newIdx > oldIdx ? 'right' : 'left';
+      state.activeTab = nextTab;
+      saveState();
+      render(dir);
+    }
+
+    document.querySelectorAll('.nav-tab, .desktop-nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    const desktopAddBtn = document.getElementById('desktop-add-btn');
+    if (desktopAddBtn) desktopAddBtn.addEventListener('click', openAddModal);
+
+    window.addEventListener('resize', () => {
+      requestAnimationFrame(updateNavIndicator);
+    });
+
+    document.getElementById('fab-add-btn').addEventListener('click', openAddModal);
+    document.getElementById('top-status-pill').addEventListener('click', () => {
+      state.selectedDay = getTodayKey();
+      switchTab('lessons');
+    });
+
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
+    // Live clock & status tick
+    setInterval(() => {
+      renderTopStatus();
+      const cw = document.getElementById('clock-wrapper');
+      if (cw && state.activeTab === 'wall') {
+        cw.innerHTML = renderClockHtml();
+      }
+    }, 15000);
+
+    render();
+  </script>
+</body>
+</html>
